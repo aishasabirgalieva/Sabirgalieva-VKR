@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UEBA — Поведенческий анализ пользователей</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-dark: #3730a3;
+      --primary-light: #e0e7ff;
+      --bg: #f0f2f7;
+      --card: #ffffff;
+      --text: #1e2030;
+      --text-secondary: #6b7280;
+      --border: #e2e5ed;
+      --success: #059669;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --radius: 14px;
+      --shadow: 0 4px 24px rgba(30,32,48,.07);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    /* --- Header --- */
+    .header {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: #fff;
+      padding: 32px 0 28px;
+    }
+    .header .container { max-width: 1160px; margin: 0 auto; padding: 0 28px; }
+    .header h1 { font-size: 1.7rem; font-weight: 700; letter-spacing: -.02em; margin-bottom: 6px; }
+    .header p { opacity: .82; font-size: .95rem; max-width: 720px; }
+    .header .badge {
+      display: inline-block; background: rgba(255,255,255,.18); padding: 3px 12px;
+      border-radius: 20px; font-size: .78rem; margin-top: 10px; letter-spacing: .02em;
+    }
+
+    /* --- Container / Cards --- */
+    .container { max-width: 1160px; margin: 0 auto; padding: 0 28px; }
+    .main { padding: 24px 0 48px; }
+    .card {
+      background: var(--card); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 24px 28px; margin-bottom: 20px;
+      border: 1px solid var(--border);
+    }
+    .card h2 {
+      font-size: 1.15rem; font-weight: 700; margin-bottom: 16px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .card h2 .icon { font-size: 1.3rem; }
+
+    /* --- Upload area --- */
+    .upload-area {
+      display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap;
+    }
+    .upload-area .field { flex: 2; min-width: 260px; }
+    .upload-area .field label { font-weight: 600; font-size: .92rem; display: block; margin-bottom: 8px; }
+    .file-input {
+      width: 100%; padding: 14px 16px; border: 2px dashed var(--border);
+      border-radius: 10px; background: #f8f9fc; font-size: .9rem;
+      transition: border-color .2s;
+    }
+    .file-input:hover, .file-input:focus { border-color: var(--primary); outline: none; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+
+    /* --- Buttons --- */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 11px 22px; border-radius: 10px; font-size: .9rem;
+      font-weight: 700; cursor: pointer; border: none; transition: all .15s;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-dark { background: #1e2030; color: #fff; }
+    .btn-dark:hover { background: #111827; }
+    .btn-outline {
+      background: transparent; color: var(--primary); border: 2px solid var(--primary);
+    }
+    .btn-outline:hover { background: var(--primary-light); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { opacity: .9; }
+
+    .or-divider {
+      display: flex; align-items: center; gap: 12px; margin: 18px 0 14px;
+      color: var(--text-secondary); font-size: .85rem;
+    }
+    .or-divider::before, .or-divider::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+
+    /* --- Error --- */
+    .error-box {
+      background: #fef2f2; color: #991b1b; border: 1px solid #fecaca;
+      border-radius: 10px; padding: 14px 18px; margin-bottom: 16px;
+      font-size: .92rem;
+    }
+
+    /* --- Metrics row --- */
+    .metrics-row { display: flex; gap: 14px; flex-wrap: wrap; }
+    .metric-card {
+      flex: 1; min-width: 140px; padding: 16px; border-radius: 12px;
+      background: #f8f9fc; border: 1px solid var(--border); text-align: center;
+    }
+    .metric-card .value {
+      font-size: 1.55rem; font-weight: 800; color: var(--primary);
+      line-height: 1.2;
+    }
+    .metric-card .label {
+      font-size: .78rem; color: var(--text-secondary); margin-top: 4px;
+      text-transform: uppercase; letter-spacing: .04em; font-weight: 600;
+    }
+    .metric-card.highlight { background: var(--primary-light); border-color: #c7d2fe; }
+    .metric-card.highlight .value { color: var(--primary-dark); }
+
+    /* --- Charts grid --- */
+    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .charts-grid.single { grid-template-columns: 1fr; }
+    .chart-wrap {
+      background: #fafbfd; border-radius: 12px; padding: 12px;
+      border: 1px solid var(--border); text-align: center;
+    }
+    .chart-wrap img { max-width: 100%; border-radius: 8px; }
+
+    /* --- Table --- */
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    thead th {
+      background: #f3f4f8; padding: 12px 10px; text-align: left;
+      font-weight: 700; font-size: .8rem; text-transform: uppercase;
+      letter-spacing: .03em; color: var(--text-secondary);
+      border-bottom: 2px solid var(--border); position: sticky; top: 0;
+    }
+    tbody td {
+      padding: 10px; border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tbody tr:hover { background: #f8f9fc; }
+    .risk-badge {
+      display: inline-block; padding: 2px 10px; border-radius: 20px;
+      font-weight: 700; font-size: .82rem;
+    }
+    .risk-high { background: #fef2f2; color: var(--danger); }
+    .risk-med  { background: #fffbeb; color: var(--warning); }
+    .risk-low  { background: #f0fdf4; color: var(--success); }
+    .reason-text { font-size: .84rem; color: var(--text-secondary); max-width: 340px; }
+
+    /* --- Footer --- */
+    .footer {
+      text-align: center; padding: 20px 0; color: var(--text-secondary);
+      font-size: .8rem; border-top: 1px solid var(--border); margin-top: 12px;
+    }
+
+    /* --- Tabs --- */
+    .tabs { display: flex; gap: 0; margin-bottom: 18px; border-bottom: 2px solid var(--border); }
+    .tab {
+      padding: 10px 20px; font-weight: 600; font-size: .9rem; cursor: pointer;
+      border-bottom: 3px solid transparent; color: var(--text-secondary);
+      transition: all .15s; background: none; border-top: none; border-left: none; border-right: none;
+    }
+    .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .tab:hover:not(.active) { color: var(--text); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* --- Responsive --- */
+    @media (max-width: 768px) {
+      .charts-grid { grid-template-columns: 1fr; }
+      .upload-area { flex-direction: column; }
+      .metrics-row { gap: 8px; }
+      .metric-card { min-width: 100px; padding: 12px 8px; }
+      .metric-card .value { font-size: 1.2rem; }
+      .card { padding: 18px 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="container">
+      <h1>&#128737; Веб-сервис поведенческого анализа пользователей</h1>
+      <p>Загрузите журнал активности корпоративной сети или сгенерируйте демонстрационный набор данных для обнаружения аномального поведения.</p>
+      <span class="badge">UEBA &middot; User and Entity Behavior Analytics</span>
+    </div>
+  </div>
+
+  <div class="container main">
+
+    <!-- Upload card -->
+    <div class="card">
+      <h2><span class="icon">&#128194;</span> Загрузка данных</h2>
+
+      {% if error %}
+        <div class="error-box">&#9888;&#65039; {{ error }}</div>
+      {% endif %}
+
+      <form action="/analyze" method="post" enctype="multipart/form-data">
+        <div class="upload-area">
+          <div class="field">
+            <label>CSV-файл с журналом активности</label>
+            <input class="file-input" type="file" name="file" accept=".csv">
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary" type="submit">&#9654; Запустить анализ</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="or-divider">или</div>
+
+      <form action="/analyze" method="post">
+        <input type="hidden" name="use_demo" value="1">
+        <button class="btn btn-dark" type="submit">&#128202; Сгенерировать demo-набор и проанализировать</button>
+      </form>
+    </div>
+
+    {% if summary %}
+
+    <!-- Summary -->
+    <div class="card">
+      <h2><span class="icon">&#128200;</span> Сводка по анализу</h2>
+      <p style="color:var(--text-secondary); margin-bottom:14px; font-size:.9rem;">Источник: <strong>{{ filename }}</strong></p>
+      <div class="metrics-row">
+        <div class="metric-card">
+          <div class="value">{{ summary.rows_total }}</div>
+          <div class="label">Записей</div>
+        </div>
+        <div class="metric-card">
+          <div class="value">{{ summary.users_total }}</div>
+          <div class="label">Пользователей</div>
+        </div>
+        <div class="metric-card highlight">
+          <div class="value">{{ summary.anomalies_total }}</div>
+          <div class="label">Аномалий</div>
+        </div>
+        <div class="metric-card">
+          <div class="value">{{ "%.2f"|format(summary.anomaly_share*100) }}%</div>
+          <div class="label">Доля аномалий</div>
+        </div>
+        <div class="metric-card">
+          <div class="value">{{ "%.4f"|format(summary.threshold) }}</div>
+          <div class="label">Порог риска</div>
+        </div>
+      </div>
+    </div>
+
+    {% if metrics %}
+    <!-- Quality metrics -->
+    <div class="card">
+      <h2><span class="icon">&#127919;</span> Метрики качества</h2>
+      <p style="color:var(--text-secondary); margin-bottom:14px; font-size:.88rem;">Показатели рассчитаны на размеченной выборке после минимизации ложных срабатываний.</p>
+      <div class="metrics-row">
+        <div class="metric-card">
+          <div class="value">{{ "%.3f"|format(metrics.Precision) }}</div>
+          <div class="label">Precision</div>
+        </div>
+        <div class="metric-card">
+          <div class="value">{{ "%.3f"|format(metrics.Recall) }}</div>
+          <div class="label">Recall</div>
+        </div>
+        <div class="metric-card highlight">
+          <div class="value">{{ "%.3f"|format(metrics.F1) }}</div>
+          <div class="label">F1-score</div>
+        </div>
+        <div class="metric-card">
+          <div class="value">{{ "%.4f"|format(metrics.FPR) }}</div>
+          <div class="label">FPR</div>
+        </div>
+        <div class="metric-card">
+          <div class="value">{{ "%.3f"|format(metrics.Accuracy) }}</div>
+          <div class="label">Accuracy</div>
+        </div>
+        <div class="metric-card">
+          <div class="value">{{ "%.3f"|format(metrics.ROC_AUC) if metrics.ROC_AUC is not none else "—" }}</div>
+          <div class="label">ROC-AUC</div>
+        </div>
+        <div class="metric-card">
+          <div class="value">{{ "%.3f"|format(metrics.PR_AUC) if metrics.PR_AUC is not none else "—" }}</div>
+          <div class="label">PR-AUC</div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Charts -->
+    <div class="card">
+      <h2><span class="icon">&#128202;</span> Визуализация результатов</h2>
+
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab(event, 'tab-main')">Аномалии</button>
+        <button class="tab" onclick="switchTab(event, 'tab-reasons')">Причины</button>
+        {% if metrics_chart_b64 %}
+        <button class="tab" onclick="switchTab(event, 'tab-compare')">Сравнение метрик</button>
+        {% endif %}
+        <button class="tab" onclick="switchTab(event, 'tab-risk')">Распределение риска</button>
+        {% if attack_chart_b64 %}
+        <button class="tab" onclick="switchTab(event, 'tab-attack')">Типы сценариев</button>
+        {% endif %}
+      </div>
+
+      <div id="tab-main" class="tab-content active">
+        <div class="chart-wrap">
+          <img src="data:image/png;base64,{{ day_chart_b64 }}" alt="Аномалии по дням">
+        </div>
+      </div>
+      <div id="tab-reasons" class="tab-content">
+        <div class="chart-wrap">
+          <img src="data:image/png;base64,{{ reason_chart_b64 }}" alt="Причины срабатываний">
+        </div>
+      </div>
+      {% if metrics_chart_b64 %}
+      <div id="tab-compare" class="tab-content">
+        <div class="chart-wrap">
+          <img src="data:image/png;base64,{{ metrics_chart_b64 }}" alt="Сравнение метрик">
+        </div>
+      </div>
+      {% endif %}
+      <div id="tab-risk" class="tab-content">
+        <div class="chart-wrap">
+          <img src="data:image/png;base64,{{ risk_hist_b64 }}" alt="Распределение риск-скора">
+        </div>
+      </div>
+      {% if attack_chart_b64 %}
+      <div id="tab-attack" class="tab-content">
+        <div class="chart-wrap">
+          <img src="data:image/png;base64,{{ attack_chart_b64 }}" alt="Выявление по типам">
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Anomalies table -->
+    <div class="card">
+      <h2><span class="icon">&#128270;</span> Таблица подозрительных записей</h2>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+        <p style="color:var(--text-secondary); font-size:.88rem;">
+          Показано записей: <strong>{{ anomalies|length }}</strong>
+        </p>
+        <a href="/download/report" class="btn btn-success" style="text-decoration:none;">
+          &#128190; Скачать CSV-отчёт
+        </a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th>Пользователь</th>
+              <th>Подразделение</th>
+              <th>Риск</th>
+              <th>Причина срабатывания</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in anomalies %}
+            <tr>
+              <td>{{ row.timestamp }}</td>
+              <td><strong>{{ row.user_id }}</strong></td>
+              <td>{{ row.department }}</td>
+              <td>
+                {% if row.risk_score >= 0.7 %}
+                  <span class="risk-badge risk-high">{{ row.risk_score }}</span>
+                {% elif row.risk_score >= 0.5 %}
+                  <span class="risk-badge risk-med">{{ row.risk_score }}</span>
+                {% else %}
+                  <span class="risk-badge risk-low">{{ row.risk_score }}</span>
+                {% endif %}
+              </td>
+              <td><span class="reason-text">{{ row.reason }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% endif %}
+
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <div class="container">
+      UEBA Demo &middot; Веб-сервис поведенческого анализа пользователей &middot; Прототип НИР
+    </div>
+  </div>
+
+  <script>
+    function switchTab(e, tabId) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      e.currentTarget.classList.add('active');
+      document.getElementById(tabId).classList.add('active');
+    }
+  </script>
+</body>
+</html>
